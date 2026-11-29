@@ -12,8 +12,36 @@ export interface Horario {
   asignatura_id: string;
   inicio: string;
   fin: string;
+  activo: boolean;
   reservado: boolean;
   tieneHistorial: boolean;
+}
+
+/**
+ * Convierte los errores de Supabase en mensajes claros.
+ * - 23P01: la franja se cruza con otra activa (restricción profesor_sin_cruces).
+ * - 23503: la asignatura no está asignada al profesor.
+ * - P0001: mensaje lanzado con "raise exception" en un trigger.
+ */
+function traducirError(
+  error: { code?: string; message: string },
+  porDefecto: string,
+): Error {
+  if (error.code === '23P01') {
+    return new Error(
+      'Ese horario se cruza con otra franja activa que ya publicaste.',
+    );
+  }
+
+  if (error.code === '23503') {
+    return new Error('La asignatura no está asignada a tu perfil.');
+  }
+
+  if (error.code === 'P0001') {
+    return new Error(error.message);
+  }
+
+  return new Error(porDefecto);
 }
 
 @Injectable({
@@ -68,7 +96,7 @@ export class HorariosService {
 
     const { data: franjas, error: horariosError } = await db
       .from('horarios')
-      .select('id, profesor_id, asignatura_id, inicio, fin')
+      .select('id, profesor_id, asignatura_id, inicio, fin, activo')
       .eq('profesor_id', perfil.id)
       .gte('inicio', desde)
       .lt('inicio', hasta)
@@ -137,20 +165,61 @@ export class HorariosService {
       });
 
     if (error) {
-      if (error.code === '23P01') {
-        throw new Error(
-          'Ese horario se cruza con otra franja que ya publicaste.',
-        );
-      }
-
-      if (error.code === '23503') {
-        throw new Error(
-          'La asignatura no está asignada a tu perfil.',
-        );
-      }
-
-      throw new Error(
+      throw traducirError(
+        error,
         'No se pudo publicar. Comprueba los permisos y que la fecha sea futura.',
+      );
+    }
+  }
+
+  async actualizarHorario(
+    id: string,
+    asignaturaId: string,
+    inicio: string,
+    fin: string,
+  ): Promise<void> {
+    const { data, error } = await this.auth.supabase
+      .from('horarios')
+      .update({
+        asignatura_id: asignaturaId,
+        inicio,
+        fin,
+      })
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw traducirError(error, 'No se pudo guardar el cambio.');
+    }
+
+    if (!data) {
+      throw new Error(
+        'No se pudo editar. La franja debe ser futura y pertenecer a tu cuenta.',
+      );
+    }
+  }
+
+  async cambiarActivo(id: string, activo: boolean): Promise<void> {
+    const { data, error } = await this.auth.supabase
+      .from('horarios')
+      .update({ activo })
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      throw traducirError(
+        error,
+        activo
+          ? 'No se pudo activar la franja.'
+          : 'No se pudo desactivar la franja.',
+      );
+    }
+
+    if (!data) {
+      throw new Error(
+        'La franja debe ser futura y pertenecer a tu cuenta.',
       );
     }
   }
