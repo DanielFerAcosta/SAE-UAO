@@ -202,9 +202,25 @@
             </div>
           </dl>
 
+                   <div class="form-field tema-field">
+            <label for="tema">¿Qué tema quieres trabajar?</label>
+
+            <textarea
+              id="tema"
+              rows="3"
+              maxlength="300"
+              placeholder="Ej.: Integrales por partes del taller 3"
+              [formControl]="tema"
+            ></textarea>
+
+            <span class="char-count">
+              {{ tema.value.length }}/300
+            </span>
+          </div>
+
           <p class="detail-note">
-            La solicitud quedará pendiente de confirmación
-            por el profesor.
+            La asesoría queda confirmada en cuanto la reservas.
+            Si no puedes asistir, cancélala desde "Mis reservas".
           </p>
 
           <div class="filter-actions">

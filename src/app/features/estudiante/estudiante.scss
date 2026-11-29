@@ -433,6 +433,31 @@ button {
   }
 }
 
+.tema-field {
+  margin-top: 20px;
+
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d8d8d8;
+    border-radius: 7px;
+    font: inherit;
+    resize: vertical;
+
+    &:focus {
+      outline: none;
+      border-color: #e00000;
+      box-shadow: 0 0 0 3px rgb(224 0 0 / 9%);
+    }
+  }
+
+  .char-count {
+    align-self: flex-end;
+    color: #888;
+    font-size: 12px;
+  }
+}
+
 .detail-note {
   margin: 22px 0 0;
   color: #777;

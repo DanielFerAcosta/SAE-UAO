@@ -18,12 +18,14 @@ export interface Reserva {
   inicio: string;
   fin: string;
   estado: EstadoReserva;
+  tema: string | null;
   creada_en: string;
 }
 
 export interface ResumenProfesor {
   disponibles: number;
-  pendientes: number;
+  proximas: number;
+  por_cerrar: number;
   realizadas: number;
 }
 
