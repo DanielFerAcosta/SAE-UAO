@@ -104,6 +104,15 @@
                   {{ reserva.fin | date:'HH:mm':'-0500' }}
                   · Colombia
                 </p>
+                                @if (reserva.tema) {
+                  <p class="tema">Tema: {{ reserva.tema }}</p>
+                }
+
+                @if (puedeRealizar(reserva)) {
+                  <p class="por-cerrar">
+                    Ya terminó: abre los detalles para marcarla como realizada.
+                  </p>
+                }
               </div>
 
               <span
@@ -144,6 +153,8 @@
                   </div>
 
                   <div>
+                    <dt>Tema</dt>
+                    <dd>{{ reserva.tema || 'Sin tema registrado' }}</dd>
                     <dt>Fecha de la asesoría</dt>
                     <dd>
                       {{ reserva.inicio | date:'dd/MM/yyyy':'-0500' }}

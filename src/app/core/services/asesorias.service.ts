@@ -56,7 +56,7 @@ export class AsesoriasService {
     return (data ?? []) as AsesoriaDisponible[];
   }
 
-  async reservar(horarioId: string): Promise<void> {
+   async reservar(horarioId: string, tema: string): Promise<void> {
     const perfil = await this.auth.obtenerPerfil();
 
     if (perfil.rol !== 'estudiante') {
@@ -67,9 +67,10 @@ export class AsesoriasService {
 
     const { error } = await this.auth.supabase
       .from('reservas')
-      .insert({
+            .insert({
         horario_id: horarioId,
         estudiante_id: perfil.id,
+        tema: tema.trim(),
       });
 
     if (error) {
@@ -77,6 +78,10 @@ export class AsesoriasService {
         throw new Error(
           'Ese horario acaba de ser reservado. Actualiza los resultados y selecciona otro.',
         );
+      }
+
+            if (error.code === 'P0001') {
+        throw new Error(error.message);
       }
 
       throw new Error(

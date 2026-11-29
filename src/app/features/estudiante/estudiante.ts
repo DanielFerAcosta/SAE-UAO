@@ -9,7 +9,9 @@ import { DatePipe } from '@angular/common';
 
 import {
   FormBuilder,
+  FormControl,
   ReactiveFormsModule,
+  Validators,
 } from '@angular/forms';
 
 import { Router, RouterLink } from '@angular/router';
@@ -57,6 +59,15 @@ export class Estudiante implements OnInit {
   readonly filtros = this.fb.nonNullable.group({
     asignaturaId: [''],
     fecha: [''],
+  });
+
+    readonly tema = new FormControl('', {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      Validators.minLength(5),
+      Validators.maxLength(300),
+    ],
   });
 
   get iniciales(): string {
@@ -145,6 +156,7 @@ export class Estudiante implements OnInit {
   verAsesoria(asesoria: AsesoriaDisponible): void {
     this.error.set('');
     this.mensaje.set('');
+    this.tema.reset('');
     this.seleccionada.set(asesoria);
   }
 
@@ -161,13 +173,22 @@ export class Estudiante implements OnInit {
       return;
     }
 
+        if (this.tema.invalid || this.tema.value.trim().length < 5) {
+      this.tema.markAsTouched();
+      this.error.set(
+        'Cuéntale al profesor qué tema quieres trabajar (mínimo 5 caracteres).',
+      );
+      return;
+    }
+
     this.reservando.set(asesoria.horario_id);
     this.error.set('');
     this.mensaje.set('');
 
     try {
-      await this.asesoriasService.reservar(
+            await this.asesoriasService.reservar(
         asesoria.horario_id,
+        this.tema.value,
       );
 
       this.seleccionada.set(null);
@@ -178,8 +199,8 @@ export class Estudiante implements OnInit {
         ),
       );
 
-      this.mensaje.set(
-        'Reserva creada correctamente. Quedó pendiente de confirmación por el profesor.',
+            this.mensaje.set(
+        'Tu asesoría quedó confirmada. Puedes verla en "Mis reservas".',
       );
     } catch (error: unknown) {
       this.mostrarError(error);

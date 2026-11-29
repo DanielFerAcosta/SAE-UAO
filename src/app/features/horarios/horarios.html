@@ -51,7 +51,9 @@
       <section class="form-card" aria-labelledby="nuevo-horario">
         <div class="form-heading">
           <div>
-            <h2 id="nuevo-horario">Nuevo horario</h2>
+            <h2 id="nuevo-horario">
+              {{ editando() ? 'Editar horario' : 'Nuevo horario' }}
+            </h2>
             <p>Selecciona una materia, fecha y franja de atención.</p>
           </div>
 
@@ -138,7 +140,13 @@
               type="submit"
               [disabled]="ocupado()"
             >
-              {{ guardando() ? 'Guardando…' : 'Agregar horario' }}
+              {{
+                guardando()
+                  ? 'Guardando…'
+                  : editando()
+                    ? 'Guardar cambios'
+                    : 'Agregar horario'
+              }}
             </button>
           </div>
         </form>
@@ -194,6 +202,7 @@
           <span><i class="dot available"></i> Disponible</span>
           <span><i class="dot reserved"></i> Reservado</span>
           <span><i class="dot past"></i> Pasado</span>
+          <span><i class="dot inactive"></i> Desactivado</span>
         </div>
 
         <button
@@ -243,6 +252,7 @@
                       class="slot"
                       [class.reserved]="horario.reservado"
                       [class.past]="esPasado(horario)"
+                      [class.inactive]="!horario.activo"
                     >
                       <strong class="slot-time">
                         {{ horario.inicio | date:'HH:mm':'-0500' }}
@@ -258,20 +268,50 @@
                         {{ estadoHorario(horario) }}
                       </span>
 
-                      @if (puedeEliminar(horario)) {
-                        <button
-                          class="delete-button"
-                          type="button"
-                          [disabled]="ocupado()"
-                          (click)="eliminar(horario)"
-                        >
-                          {{
-                            eliminando() === horario.id
-                              ? 'Eliminando…'
-                              : 'Eliminar'
-                          }}
-                        </button>
-                      }
+                      <div class="slot-actions">
+                        @if (puedeModificar(horario)) {
+                          @if (horario.activo) {
+                            <button
+                              class="link-button"
+                              type="button"
+                              [disabled]="ocupado()"
+                              (click)="editar(horario)"
+                            >
+                              Editar
+                            </button>
+                          }
+
+                          <button
+                            class="link-button"
+                            type="button"
+                            [disabled]="ocupado()"
+                            (click)="alternarActivo(horario)"
+                          >
+                            {{
+                              actualizando() === horario.id
+                                ? 'Guardando…'
+                                : horario.activo
+                                  ? 'Desactivar'
+                                  : 'Activar'
+                            }}
+                          </button>
+                        }
+
+                        @if (puedeEliminar(horario)) {
+                          <button
+                            class="delete-button"
+                            type="button"
+                            [disabled]="ocupado()"
+                            (click)="eliminar(horario)"
+                          >
+                            {{
+                              eliminando() === horario.id
+                                ? 'Eliminando…'
+                                : 'Eliminar'
+                            }}
+                          </button>
+                        }
+                      </div>
                     </article>
                   } @empty {
                     <p class="no-slots">Sin horarios</p>
