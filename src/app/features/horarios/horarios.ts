@@ -35,6 +35,15 @@ function fechaColombia(valor: Date = new Date()): string {
   return `${obtener('year')}-${obtener('month')}-${obtener('day')}`;
 }
 
+function horaColombia(valor: Date): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Bogota',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(valor);
+}
+
 function sumarDias(fecha: string, cantidad: number): string {
   const valor = new Date(`${fecha}T12:00:00Z`);
   valor.setUTCDate(valor.getUTCDate() + cantidad);
@@ -74,7 +83,11 @@ export class Horarios implements OnInit {
   readonly cargando = signal(true);
   readonly guardando = signal(false);
   readonly eliminando = signal<string | null>(null);
+  readonly actualizando = signal<string | null>(null);
   readonly mostrarFormulario = signal(false);
+
+  // Franja que se está editando. null = el formulario crea una nueva.
+  readonly editando = signal<Horario | null>(null);
 
   readonly error = signal('');
   readonly mensaje = signal('');
@@ -82,7 +95,8 @@ export class Horarios implements OnInit {
   readonly ocupado = computed(() =>
     this.cargando() ||
     this.guardando() ||
-    this.eliminando() !== null,
+    this.eliminando() !== null ||
+    this.actualizando() !== null,
   );
 
   readonly dias = computed(() => {
@@ -193,7 +207,16 @@ export class Horarios implements OnInit {
     return !horario.tieneHistorial && !this.esPasado(horario);
   }
 
+  // Editar o desactivar solo si es futura y nadie la tiene reservada.
+  puedeModificar(horario: Horario): boolean {
+    return !horario.reservado && !this.esPasado(horario);
+  }
+
   estadoHorario(horario: Horario): string {
+    if (!horario.activo) {
+      return 'Desactivado';
+    }
+
     if (this.esPasado(horario)) {
       return horario.reservado
         ? 'Pasado · con reserva'
@@ -206,7 +229,33 @@ export class Horarios implements OnInit {
   abrirFormulario(): void {
     this.error.set('');
     this.mensaje.set('');
+    this.editando.set(null);
+    this.reiniciarFormulario();
     this.mostrarFormulario.set(true);
+  }
+
+  editar(horario: Horario): void {
+    if (this.ocupado() || !this.puedeModificar(horario)) {
+      return;
+    }
+
+    this.error.set('');
+    this.mensaje.set('');
+    this.editando.set(horario);
+
+    // Llenar el formulario con los datos actuales, en hora de Colombia.
+    const inicio = new Date(horario.inicio);
+    const fin = new Date(horario.fin);
+
+    this.formulario.setValue({
+      asignaturaId: horario.asignatura_id,
+      fecha: fechaColombia(inicio),
+      horaInicio: horaColombia(inicio),
+      horaFin: horaColombia(fin),
+    });
+
+    this.mostrarFormulario.set(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   cancelar(): void {
@@ -215,6 +264,7 @@ export class Horarios implements OnInit {
     }
 
     this.mostrarFormulario.set(false);
+    this.editando.set(null);
     this.error.set('');
     this.reiniciarFormulario();
   }
@@ -274,14 +324,26 @@ export class Horarios implements OnInit {
 
     this.guardando.set(true);
 
+    const enEdicion = this.editando();
+
     try {
-      await this.horariosService.crearHorario(
-        asignaturaId,
-        inicio.toISOString(),
-        fin.toISOString(),
-      );
+      if (enEdicion) {
+        await this.horariosService.actualizarHorario(
+          enEdicion.id,
+          asignaturaId,
+          inicio.toISOString(),
+          fin.toISOString(),
+        );
+      } else {
+        await this.horariosService.crearHorario(
+          asignaturaId,
+          inicio.toISOString(),
+          fin.toISOString(),
+        );
+      }
 
       this.mostrarFormulario.set(false);
+      this.editando.set(null);
       this.reiniciarFormulario();
 
       this.inicioSemana.set(lunesDeSemana(fecha));
@@ -290,7 +352,9 @@ export class Horarios implements OnInit {
       this.mensaje.set(
         this.error()
           ? 'El horario se guardó, pero no se pudo actualizar el calendario.'
-          : 'Horario publicado correctamente.',
+          : enEdicion
+            ? 'Horario actualizado correctamente.'
+            : 'Horario publicado correctamente.',
       );
     } catch (error: unknown) {
       this.mostrarError(error);
@@ -324,6 +388,39 @@ export class Horarios implements OnInit {
       this.mostrarError(error);
     } finally {
       this.eliminando.set(null);
+    }
+  }
+
+  async alternarActivo(horario: Horario): Promise<void> {
+    if (this.ocupado() || !this.puedeModificar(horario)) {
+      return;
+    }
+
+    const activar = !horario.activo;
+
+    this.actualizando.set(horario.id);
+    this.error.set('');
+    this.mensaje.set('');
+
+    try {
+      await this.horariosService.cambiarActivo(horario.id, activar);
+
+      // Actualizar solo esa franja en la lista, sin recargar todo.
+      this.horarios.update((lista) =>
+        lista.map((item) =>
+          item.id === horario.id ? { ...item, activo: activar } : item,
+        ),
+      );
+
+      this.mensaje.set(
+        activar
+          ? 'La franja vuelve a estar disponible para reservas.'
+          : 'Franja desactivada: los estudiantes ya no la verán.',
+      );
+    } catch (error: unknown) {
+      this.mostrarError(error);
+    } finally {
+      this.actualizando.set(null);
     }
   }
 }

@@ -260,6 +260,10 @@ button {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+  &.inactive {
+    border: 2px dashed #a3a3a3;
+    background: transparent;
+  }
 
   &.available {
     background: #429b59;
@@ -271,6 +275,10 @@ button {
 
   &.past {
     background: #a3a3a3;
+  }
+    &.inactive {
+    border: 2px dashed #a3a3a3;
+    background: transparent;
   }
 }
 
@@ -337,6 +345,10 @@ button {
     border-left-color: #aaa;
     background: #f2f2f2;
   }
+    &.inactive {
+    border: 2px dashed #a3a3a3;
+    background: transparent;
+  }
 }
 
 .slot-time {
@@ -363,6 +375,40 @@ button {
 
 .slot.past .slot-status {
   color: #777;
+}
+.slot.inactive {
+  border-left-style: dashed;
+  border-left-color: #a3a3a3;
+  background: #fafafa;
+  opacity: 0.85;
+
+  .slot-status {
+    color: #777;
+  }
+}
+
+.slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1f5fbf;
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 }
 
 .delete-button {
