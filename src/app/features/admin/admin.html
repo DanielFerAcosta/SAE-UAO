@@ -1,0 +1,197 @@
+<div class="admin-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Sistema de Asesorías Estudiantiles</p>
+      <h1>Administración</h1>
+    </div>
+
+    <div class="header-actions">
+      <a class="secondary-button" routerLink="/admin/perfil">Mi perfil</a>
+      <button class="secondary-button" type="button" (click)="cerrarSesion()">
+        Cerrar sesión
+      </button>
+      <img src="/images/logo-sae.png" alt="SAE Asesorías UAO" />
+    </div>
+  </header>
+
+  <main class="page-content">
+    @if (estadisticas(); as datos) {
+      <section class="stats" aria-label="Cifras generales">
+        <article><strong>{{ datos.estudiantes }}</strong><span>Estudiantes</span></article>
+        <article><strong>{{ datos.profesores }}</strong><span>Profesores</span></article>
+        <article><strong>{{ datos.asignaturas }}</strong><span>Asignaturas</span></article>
+        <article><strong>{{ datos.reservas_mes }}</strong><span>Reservas este mes</span></article>
+        <article><strong>{{ datos.realizadas_mes }}</strong><span>Realizadas este mes</span></article>
+        <article><strong>{{ datos.canceladas_mes }}</strong><span>Canceladas este mes</span></article>
+      </section>
+    }
+
+    <nav class="tabs" aria-label="Secciones">
+      <button type="button" [class.active]="pestana() === 'usuarios'" (click)="cambiarPestana('usuarios')">
+        Usuarios
+      </button>
+      <button type="button" [class.active]="pestana() === 'asignaturas'" (click)="cambiarPestana('asignaturas')">
+        Asignaturas
+      </button>
+      <button type="button" [class.active]="pestana() === 'docentes'" (click)="cambiarPestana('docentes')">
+        Docentes y asignaturas
+      </button>
+    </nav>
+
+    @if (error()) {
+      <p class="alert error" role="alert">{{ error() }}</p>
+    }
+
+    @if (mensaje()) {
+      <p class="alert success" role="status">{{ mensaje() }}</p>
+    }
+
+    @if (cargando()) {
+      <p class="empty-state" role="status">Cargando…</p>
+    } @else {
+      @switch (pestana()) {
+        @case ('usuarios') {
+          <section class="card">
+            <div class="card-heading">
+              <h2>Usuarios</h2>
+              <input
+                type="search"
+                placeholder="Buscar por nombre o correo"
+                aria-label="Buscar usuario"
+                [value]="busqueda()"
+                (input)="busqueda.set($any($event.target).value)"
+              />
+            </div>
+
+            <table>
+              <thead>
+                <tr><th>Nombre</th><th>Correo</th><th>Rol</th></tr>
+              </thead>
+              <tbody>
+                @for (usuario of usuariosFiltrados(); track usuario.id) {
+                  <tr>
+                    <td>{{ usuario.nombre }}</td>
+                    <td>{{ usuario.correo }}</td>
+                    <td>
+                      <select
+                        #selector
+                        [attr.aria-label]="'Rol de ' + usuario.nombre"
+                        [disabled]="procesando() || esYoMismo(usuario)"
+                        (change)="cambiarRol(usuario, selector)"
+                      >
+                        @for (rol of roles; track rol.valor) {
+                          <option [value]="rol.valor" [selected]="rol.valor === usuario.rol">
+                            {{ rol.etiqueta }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="empty-state">No hay usuarios con ese criterio.</td></tr>
+                }
+              </tbody>
+            </table>
+
+            <p class="hint">
+              Para que un profesor deje de serlo, primero retírale sus asignaturas.
+            </p>
+          </section>
+        }
+
+        @case ('asignaturas') {
+          <section class="card">
+            <div class="card-heading">
+              <h2>Asignaturas</h2>
+
+              <form class="inline-form" (submit)="$event.preventDefault(); crearAsignatura()">
+                <input
+                  type="text"
+                  placeholder="Nombre de la nueva asignatura"
+                  aria-label="Nombre de la nueva asignatura"
+                  maxlength="120"
+                  [formControl]="nuevaAsignatura"
+                />
+                <button class="primary-button" type="submit" [disabled]="procesando() || nuevaAsignatura.invalid">
+                  Crear
+                </button>
+              </form>
+            </div>
+
+            <table>
+              <thead>
+                <tr><th>Nombre</th><th>Docentes</th><th></th></tr>
+              </thead>
+              <tbody>
+                @for (asignatura of asignaturas(); track asignatura.id) {
+                  <tr>
+                    <td>{{ asignatura.nombre }}</td>
+                    <td>{{ docentesDe(asignatura.id) }}</td>
+                    <td class="actions">
+                      <button
+                        class="danger-link"
+                        type="button"
+                        [disabled]="procesando() || docentesDe(asignatura.id) > 0"
+                        (click)="eliminarAsignatura(asignatura)"
+                      >
+                        Borrar
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="empty-state">Todavía no hay asignaturas.</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        @case ('docentes') {
+          <section class="card">
+            <div class="card-heading">
+              <h2>Docentes y asignaturas</h2>
+
+              <select
+                aria-label="Profesor"
+                [value]="profesorSeleccionado()"
+                (change)="profesorSeleccionado.set($any($event.target).value)"
+              >
+                <option value="">Selecciona un profesor</option>
+                @for (profesor of profesores(); track profesor.id) {
+                  <option [value]="profesor.id">{{ profesor.nombre }}</option>
+                }
+              </select>
+            </div>
+
+            @if (profesorSeleccionado()) {
+              <ul class="checklist">
+                @for (asignatura of asignaturas(); track asignatura.id) {
+                  <li>
+                    <label>
+                      <input
+                        #casilla
+                        type="checkbox"
+                        [checked]="asignadasAlProfesor().has(asignatura.id)"
+                        [disabled]="procesando()"
+                        (change)="alternarAsignacion(asignatura, casilla)"
+                      />
+                      {{ asignatura.nombre }}
+                    </label>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="empty-state">
+                @if (profesores().length === 0) {
+                  No hay profesores. Cambia el rol de un usuario a "Profesor" en la pestaña Usuarios.
+                } @else {
+                  Elige un profesor para ver y cambiar sus asignaturas.
+                }
+              </p>
+            }
+          </section>
+        }
+      }
+    }
+  </main>
+</div>

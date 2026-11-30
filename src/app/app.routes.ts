@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './core/guards/admin.guard';
 import { profesorGuard } from './core/guards/profesor.guard';
 import { estudianteGuard } from './core/guards/estudiante.guard';
 
@@ -21,6 +22,24 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/registro/registro').then(
         (m) => m.Registro,
+      ),
+  },
+
+    // Rutas del administrador
+  {
+    path: 'admin/perfil',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./pages/mi-perfil.component').then(
+        (m) => m.MiPerfilComponent,
+      ),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/admin').then(
+        (m) => m.Admin,
       ),
   },
 
