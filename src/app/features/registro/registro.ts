@@ -11,7 +11,6 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 
-const CORREO_DEMO = 'danitoacosta04@gmail.com';
 
 function passwordsIguales(
   control: AbstractControl,
@@ -35,13 +34,7 @@ function correoPermitido(
     return null;
   }
 
-  const esInstitucional =
-    /^[^@\s]+@uao\.edu\.co$/.test(correo);
-
-  const esCuentaDemo =
-    correo === CORREO_DEMO.toLowerCase();
-
-  return esInstitucional || esCuentaDemo
+  return /^[^@\s]+@uao\.edu\.co$/.test(correo)
     ? null
     : { correoNoPermitido: true };
 }
