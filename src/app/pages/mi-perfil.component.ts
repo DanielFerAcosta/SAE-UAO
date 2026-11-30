@@ -9,7 +9,11 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
 
-import { AuthService } from '../core/services/auth.service';
+import {
+  AuthService,
+  Rol,
+  rutaPorRol,
+} from '../core/services/auth.service';
 
 @Component({
   selector: 'app-mi-perfil',
@@ -29,7 +33,7 @@ export class MiPerfilComponent implements OnInit {
 
   readonly nombre = signal('');
   readonly correo = signal('');
-  readonly rol = signal<'estudiante' | 'profesor' | null>(null);
+  readonly rol = signal<Rol | null>(null);
 
   private nombreOriginal = '';
 
@@ -109,12 +113,20 @@ export class MiPerfilComponent implements OnInit {
     }
   }
 
+    get nombreRol(): string {
+    switch (this.rol()) {
+      case 'profesor':
+        return 'Profesor';
+      case 'administrador':
+        return 'Administrador';
+      default:
+        return 'Estudiante';
+    }
+  }
+
   async volver(): Promise<void> {
-    const ruta = this.rol() === 'profesor'
-      ? '/profesor'
-      : this.rol() === 'estudiante'
-        ? '/panel'
-        : '/login';
+    const rol = this.rol();
+    const ruta = rol ? rutaPorRol(rol) : '/login';
 
     await this.router.navigateByUrl(ruta);
   }

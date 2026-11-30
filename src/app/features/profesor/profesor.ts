@@ -10,6 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AuthService,
   Perfil,
+  rutaPorRol,
 } from '../../core/services/auth.service';
 
 import {
@@ -59,7 +60,7 @@ export class Profesor implements OnInit {
       const perfil = await this.auth.obtenerPerfil();
 
       if (perfil.rol !== 'profesor') {
-        await this.router.navigateByUrl('/panel');
+        await this.router.navigateByUrl(rutaPorRol(perfil.rol));
         return;
       }
 

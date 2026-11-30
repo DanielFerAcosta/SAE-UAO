@@ -19,6 +19,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   AuthService,
   Perfil,
+  rutaPorRol,
 } from '../../core/services/auth.service';
 
 import {
@@ -87,7 +88,7 @@ export class Estudiante implements OnInit {
       const perfil = await this.auth.obtenerPerfil();
 
       if (perfil.rol !== 'estudiante') {
-        await this.router.navigateByUrl('/profesor');
+        await this.router.navigateByUrl(rutaPorRol(perfil.rol));
         return;
       }
 

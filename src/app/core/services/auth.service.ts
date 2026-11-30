@@ -2,10 +2,31 @@ import { Injectable } from '@angular/core';
 import { createClient } from '@supabase/supabase-js';
 import { environment } from '../../../environments/environment';
 
+
+export type Rol = 'estudiante' | 'profesor' | 'administrador';
+
 export interface Perfil {
   id: string;
   nombre: string;
-  rol: 'estudiante' | 'profesor';
+  rol: Rol;
+}
+
+const ROLES: Rol[] = ['estudiante', 'profesor', 'administrador'];
+
+export function esRolValido(valor: unknown): valor is Rol {
+  return ROLES.includes(valor as Rol);
+}
+
+// Pantalla de inicio de cada rol.
+export function rutaPorRol(rol: Rol): string {
+  switch (rol) {
+    case 'profesor':
+      return '/profesor';
+    case 'administrador':
+      return '/admin';
+    default:
+      return '/panel';
+  }
 }
 
 @Injectable({
@@ -90,7 +111,7 @@ export class AuthService {
       );
     }
 
-    if (data.rol !== 'profesor' && data.rol !== 'estudiante') {
+    if (!esRolValido(data.rol)) {
       throw new Error('El perfil tiene un rol no válido.');
     }
 
@@ -151,7 +172,7 @@ export class AuthService {
       );
     }
 
-    if (data.rol !== 'profesor' && data.rol !== 'estudiante') {
+    if (!esRolValido(data.rol)) {
       throw new Error('El perfil tiene un rol no válido.');
     }
 
@@ -165,9 +186,7 @@ export class AuthService {
   async obtenerRutaInicial(): Promise<string> {
     const perfil = await this.obtenerPerfil();
 
-    return perfil.rol === 'profesor'
-      ? '/profesor'
-      : '/panel';
+    return rutaPorRol(perfil.rol);
   }
 
   async cerrarSesion(): Promise<void> {
